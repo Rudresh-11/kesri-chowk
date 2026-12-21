@@ -1,26 +1,102 @@
 @import "tailwindcss";
+@import "@fontsource-variable/fraunces/opsz.css";
+@import "@fontsource-variable/fraunces/opsz-italic.css";
+@import "@fontsource-variable/manrope/index.css";
+@import "@fontsource/tiro-devanagari-marathi/400.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Palette taken from the building itself:
+   teak posts, laterite courtyard tiles, saffron (kesar),
+   lime-washed walls, sugarcane, and the dusk sky over the chowk. */
+@theme {
+  --color-teak: #1d130e;
+  --color-teak-2: #2a1c14;
+  --color-teak-3: #3a281d;
+  --color-laterite: #a3432c;
+  --color-kesar: #e8b04a;
+  --color-kesar-soft: #f3d18c;
+  --color-lime: #efe3c8;
+  --color-lime-dim: #b9ab90;
+  --color-cane: #8a9b4d;
+  --color-dusk: #2b3350;
+
+  --font-display: "Fraunces Variable", Georgia, serif;
+  --font-sans: "Manrope Variable", system-ui, sans-serif;
+  --font-mr: "Tiro Devanagari Marathi", serif;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.1, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-teak);
+  color: var(--color-lime);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
 }
+
+::selection { background: var(--color-kesar); color: var(--color-teak); }
+
+:focus-visible {
+  outline: 2px solid var(--color-kesar);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 144, "SOFT" 60, "WONK" 1;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+}
+.mr { font-family: var(--font-mr); }
+
+/* Subtle film grain over photographic panels */
+.grain { position: relative; isolation: isolate; }
+.grain::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2; opacity: .12; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Scalloped eave edge, the same trim that runs around the chowk roof */
+.scallop {
+  height: 16px;
+  background:
+    radial-gradient(circle at 11px 5px, var(--color-teak) 2.5px, transparent 3px) 0 0 / 22px 16px repeat-x,
+    radial-gradient(circle at 11px 0, var(--color-lime) 11px, transparent 11.5px) 0 0 / 22px 16px repeat-x;
+  opacity: .85;
+}
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+  border-radius: 999px; padding: .85rem 1.4rem; font-weight: 600; font-size: .95rem;
+  transition: background-color .25s, color .25s, transform .25s var(--ease-out-soft), border-color .25s;
+}
+.btn:active { transform: scale(.97); }
+.btn-gold { background: var(--color-kesar); color: var(--color-teak); }
+.btn-gold:hover { background: var(--color-kesar-soft); }
+.btn-ghost { border: 1px solid rgb(239 227 200 / .35); color: var(--color-lime); }
+.btn-ghost:hover { border-color: var(--color-lime); background: rgb(239 227 200 / .06); }
+.btn:disabled { opacity: .45; pointer-events: none; }
+
+.field {
+  width: 100%; background: rgb(239 227 200 / .04); border: 1px solid rgb(239 227 200 / .18);
+  border-radius: 12px; padding: .8rem 1rem; color: var(--color-lime); font-size: 1rem;
+  transition: border-color .2s, background-color .2s;
+}
+.field::placeholder { color: rgb(239 227 200 / .4); }
+.field:focus { outline: none; border-color: var(--color-kesar); background: rgb(239 227 200 / .07); }
+.field[aria-invalid="true"] { border-color: #e2725b; }
+
+.chip {
+  border: 1px solid rgb(239 227 200 / .2); border-radius: 999px; padding: .5rem .95rem; font-size: .9rem;
+  transition: all .2s; color: var(--color-lime);
+}
+.chip:hover { border-color: rgb(239 227 200 / .6); }
+.chip[aria-pressed="true"], .chip[aria-checked="true"] { background: var(--color-lime); color: var(--color-teak); border-color: var(--color-lime); }
+.chip:disabled { opacity: .3; text-decoration: line-through; pointer-events: none; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
