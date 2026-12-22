@@ -58,6 +58,7 @@ export default function Story() {
           ].map((p) => (
             <figure key={p.src} className="group w-full">
               <div className="overflow-hidden rounded-2xl">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={p.src}
                   alt={p.cap}

@@ -1,0 +1,5 @@
+/* Guest ordering page only. */
+@keyframes sheet-in {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
