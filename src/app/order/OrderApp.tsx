@@ -403,11 +403,62 @@ function MenuRow({ item, qty, setQty }: { item: GuestItem; qty: number; setQty: 
             ))}
         </div>
       </div>
-      {item.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element -- Supabase Storage URL, no optimizer in this app
-        <img src={item.imageUrl} alt="" loading="lazy" className="size-20 shrink-0 rounded-lg object-cover" />
-      )}
+      {item.imageUrl && <DishPhoto item={item} src={item.imageUrl} />}
     </li>
+  );
+}
+
+/** Thumbnail that opens the whole photo (not cropped) in a full-screen viewer. */
+function DishPhoto({ item, src }: { item: GuestItem; src: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const close = () => dialog.current?.close();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => dialog.current?.showModal()}
+        aria-label={`View photo of ${item.name}`}
+        className="relative size-20 shrink-0 overflow-hidden rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kesar"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- Supabase Storage URL, no optimizer in this app */}
+        <img src={src} alt="" loading="lazy" className="size-full object-cover" />
+        <span aria-hidden className="absolute bottom-1 right-1 grid size-6 place-items-center rounded-full bg-teak/80 text-xs text-lime">
+          ⤢
+        </span>
+      </button>
+      <dialog
+        ref={dialog}
+        aria-label={`Photo of ${item.name}`}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) close();
+        }}
+        className="photo-viewer m-0 h-dvh max-h-none w-screen max-w-none bg-transparent p-0 text-lime backdrop:bg-teak"
+      >
+        <div className="flex h-full flex-col" onClick={(e) => e.target === e.currentTarget && close()}>
+          <div className="flex items-start justify-between gap-4 px-5 pt-[max(1rem,env(safe-area-inset-top))]">
+            <p className="pt-2 text-lg font-semibold leading-snug">{item.name}</p>
+            <button
+              type="button"
+              onClick={close}
+              autoFocus
+              aria-label="Close photo"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-teak-2 text-xl focus-visible:outline-2 focus-visible:outline-kesar"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="flex min-h-0 flex-1 items-center justify-center p-4" onClick={(e) => e.target === e.currentTarget && close()}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- Supabase Storage URL, no optimizer in this app */}
+            <img src={src} alt={item.name} className="max-h-full max-w-full rounded-xl object-contain" />
+          </div>
+          {item.description && (
+            <p className="mx-auto max-w-xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center leading-relaxed text-lime-dim">
+              {item.description}
+            </p>
+          )}
+        </div>
+      </dialog>
+    </>
   );
 }
 

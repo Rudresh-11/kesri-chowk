@@ -75,6 +75,7 @@ export function Submit({
 
 const NAV = [
   { href: "/admin", label: "Today" },
+  { href: "/admin/orders", label: "Orders" },
   { href: "/admin/menu", label: "Menu" },
   { href: "/admin/tables", label: "Tables & QR" },
   { href: "/admin/sales", label: "Sales" },

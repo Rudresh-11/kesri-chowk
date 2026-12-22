@@ -35,12 +35,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-dvh">
       <header className="border-b border-lime/10">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
-          <p className="display mr-auto text-2xl">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 sm:gap-x-6">
+          <p className="display mr-auto text-xl sm:text-2xl">
             <span className="text-kesar">Kesari Chowk</span> admin
           </p>
           <Link href="/kitchen" className="font-semibold text-lime-dim hover:text-lime">
-            Kitchen board
+            Kitchen<span className="max-sm:hidden"> board</span>
           </Link>
           <form action="/auth/signout" method="post">
             <button className="font-semibold text-lime-dim hover:text-lime" title={ctx.email ?? undefined}>

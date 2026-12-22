@@ -22,10 +22,10 @@ Use pnpm (node_modules was installed with it; `package-lock.json` is stale). The
 
 ## QR table ordering (Supabase)
 
-Built in phases: (1) schema/RLS/DB tests, (2) guest `/order?t=<token>`, (3) `/login` + `/kitchen`, (4) `/admin` (Today, Menu, Tables & QR, Sales) — all done.
+Built in phases: (1) schema/RLS/DB tests, (2) guest `/order?t=<token>`, (3) `/login` + `/kitchen`, (4) `/admin` (Today, Orders, Menu, Tables & QR, Sales) — all done.
 
 - Guest flows use the secret-key client (`src/lib/supabase/admin.ts`, server-only). Staff pages use `@supabase/ssr` (`src/lib/supabase/server.ts` / `browser.ts`) so RLS applies; `src/middleware.ts` refreshes the session only for `/kitchen`, `/admin`, `/login`.
-- Admin changes are server actions in `src/app/admin/actions.ts` (admin check + the user's RLS client). Sales come from `public.sales_report(restaurant, from, to)` (SECURITY INVOKER, admins only, served orders only). QR codes are SVG from the `qrcode` package (`src/lib/admin/qr.ts`); their address is `NEXT_PUBLIC_SITE_URL` or the request host.
+- Admin changes are server actions in `src/app/admin/actions.ts` (admin check + the user's RLS client). Order activity comes from `public.order_events` (one row per placement/status change, written only by a trigger on `orders`; `/admin/orders` falls back to `created_at`/`updated_at` if the table is missing). Sales come from `public.sales_report(restaurant, from, to)` (SECURITY INVOKER, admins only, served orders only). QR codes are SVG from the `qrcode` package (`src/lib/admin/qr.ts`); their address is `NEXT_PUBLIC_SITE_URL` or the request host.
 - Staff accounts: public sign-up is off; create them with `node --env-file=.env.local scripts/add-staff.mjs <email> <admin|kitchen>`.
 - Kitchen board (`src/app/kitchen/KitchenBoard.tsx`): Realtime `postgres_changes` on `orders`, refetching on every event, on the channel's `system` ok (changes only stream after it, not at `SUBSCRIBED`), on reconnect/visibility, and every 60 s. Status changes are optimistic and go straight to the DB (triggers reject bad transitions with `invalid_transition`).
 
