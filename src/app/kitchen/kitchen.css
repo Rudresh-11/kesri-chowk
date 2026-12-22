@@ -1,0 +1,17 @@
+/* Kitchen order tickets: paper slips with a perforated top edge. */
+.kot {
+  -webkit-mask: radial-gradient(circle at 9px 0, transparent 5px, #000 5.5px) top left / 18px 100% repeat-x;
+  mask: radial-gradient(circle at 9px 0, transparent 5px, #000 5.5px) top left / 18px 100% repeat-x;
+}
+
+/* On the ticket's wrapper: drop-shadow follows the masked paper's outline. */
+@keyframes kot-arrive {
+  0% { transform: translateY(-12px); filter: drop-shadow(0 0 0 rgb(232 176 74 / 0)); }
+  30% { transform: none; filter: drop-shadow(0 0 16px rgb(232 176 74 / 0.95)); }
+  100% { filter: drop-shadow(0 0 0 rgb(232 176 74 / 0)); }
+}
+.kot-fresh { animation: kot-arrive 1.6s var(--ease-out-soft) 3; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kot-fresh { animation: none; }
+}
