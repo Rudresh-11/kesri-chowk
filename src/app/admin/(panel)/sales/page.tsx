@@ -2,6 +2,18 @@ import Link from "next/link";
 import { adminOrNull } from "@/lib/admin/server";
 import { getSales, salesRange } from "@/lib/admin/sales";
 import { businessDate, formatRupees } from "@/lib/qr/shared";
+import SalesChart, { type ChartDay } from "./SalesChart";
+
+/** Every day in the range; days without served orders are real zeros. */
+function everyDay(from: string, to: string, days: ChartDay[]): ChartDay[] {
+  const byDate = new Map(days.map((d) => [d.date, d]));
+  const out: ChartDay[] = [];
+  for (let d = new Date(`${from}T00:00:00Z`); d <= new Date(`${to}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) {
+    const iso = d.toISOString().slice(0, 10);
+    out.push(byDate.get(iso) ?? { date: iso, orders: 0, totalPaise: 0 });
+  }
+  return out;
+}
 
 const RANGES = [
   { key: "today", label: "Today" },
@@ -63,6 +75,18 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
           {sales.orders === 0 ? (
             <p className="text-lime-dim">No served orders in this period yet.</p>
           ) : (
+            <>
+            {from !== to && (
+              <section aria-labelledby="chart" className="rounded-2xl bg-teak-2 p-4 md:p-6">
+                <h3 id="chart" className="text-lg font-bold">
+                  Collected per day
+                </h3>
+                <p className="mt-1 text-sm text-lime-dim">With GST, served orders. Hover or tab to a day for its orders.</p>
+                <div className="mt-4">
+                  <SalesChart days={everyDay(from, to, sales.byDay)} label={label.toLowerCase()} />
+                </div>
+              </section>
+            )}
             <div className="grid gap-8 lg:grid-cols-[3fr_2fr]">
               <section aria-labelledby="top">
                 <h3 id="top" className="text-lg font-bold">
@@ -114,6 +138,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                 </section>
               )}
             </div>
+            </>
           )}
         </>
       )}
