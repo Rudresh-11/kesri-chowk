@@ -4,7 +4,8 @@ import { useActionState, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { menuImageUrl } from "@/lib/qr/images";
 import { deleteItem, saveItem } from "../../../actions";
-import { ActionForm, danger, field, primary, secondary, Submit } from "../../../ui";
+import { ActionForm, Submit } from "../../../ui";
+import { danger, field, primary, secondary } from "../../../styles";
 
 type Item = {
   id: string;

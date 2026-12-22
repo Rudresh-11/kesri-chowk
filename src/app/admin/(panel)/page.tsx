@@ -3,7 +3,8 @@ import { businessDate, formatRupees } from "@/lib/qr/shared";
 import { fetchOpenOrders } from "@/lib/kitchen/orders";
 import { getSales } from "@/lib/admin/sales";
 import { resetToday, setAccepting, setAvailable, setLeftToday } from "../actions";
-import { ActionForm, danger, field, primary, secondary, Submit } from "../ui";
+import { ActionForm, Submit } from "../ui";
+import { danger, field, primary, secondary } from "../styles";
 
 type Item = { id: string; name: string; category_id: string; is_available: boolean; daily_portions: number | null };
 

@@ -128,9 +128,7 @@ export const saveItem = act(async ({ supabase, staff }, fd) => {
     const { error } = await supabase.from("menu_items").insert({ ...row, restaurant_id: staff.restaurantId });
     if (error) return fail(error, "Dish");
   }
-  if (oldImage && oldImage !== row.image_path) {
-    await supabase.storage.from("menu-images").remove([oldImage]); // best effort
-  }
+  if (oldImage && oldImage !== row.image_path) await removePhoto(supabase, oldImage);
   revalidatePath("/admin", "layout");
   redirect(`/admin/menu?saved=${encodeURIComponent(item.name)}`);
 });
@@ -139,10 +137,16 @@ export const deleteItem = act(async ({ supabase }, fd) => {
   const { data, error } = await supabase.from("menu_items").delete().eq("id", id(fd)).select("name, image_path");
   if (error) return fail(error, "Dish");
   const gone = data?.[0];
-  if (gone?.image_path) await supabase.storage.from("menu-images").remove([gone.image_path]);
+  if (gone?.image_path) await removePhoto(supabase, gone.image_path);
   revalidatePath("/admin", "layout");
   redirect(`/admin/menu?deleted=${encodeURIComponent(gone?.name ?? "Dish")}`);
 });
+
+/** Best effort: the dish is already saved; a leftover file only costs storage. */
+async function removePhoto(supabase: AdminContext["supabase"], path: string) {
+  const { error } = await supabase.storage.from("menu-images").remove([path]);
+  if (error) console.error("admin: old photo not deleted", path, error);
+}
 
 // --- Categories -----------------------------------------------------------------
 

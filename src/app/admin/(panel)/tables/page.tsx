@@ -2,7 +2,8 @@ import Link from "next/link";
 import { adminOrNull } from "@/lib/admin/server";
 import { orderUrl, qrSvg, siteOrigin } from "@/lib/admin/qr";
 import { addTable, newQrCode, renameTable, setTableActive } from "../../actions";
-import { ActionForm, danger, field, primary, secondary, Submit } from "../../ui";
+import { ActionForm, Submit } from "../../ui";
+import { danger, field, primary, secondary } from "../../styles";
 
 export default async function TablesPage() {
   const ctx = await adminOrNull();

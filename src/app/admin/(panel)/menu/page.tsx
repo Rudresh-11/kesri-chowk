@@ -4,7 +4,8 @@ import { adminOrNull } from "@/lib/admin/server";
 import { menuImageUrl } from "@/lib/qr/images";
 import { formatRupees } from "@/lib/qr/shared";
 import { addCategory, deleteCategory, moveCategory, renameCategory } from "../../actions";
-import { ActionForm, danger, field, primary, secondary, Submit } from "../../ui";
+import { ActionForm, Submit } from "../../ui";
+import { danger, field, primary, secondary } from "../../styles";
 
 type Item = {
   id: string;
