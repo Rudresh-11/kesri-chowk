@@ -48,6 +48,7 @@ export default async function KitchenPage() {
       initialOrders={orders}
       initialServed={served}
       email={email}
+      isAdmin={staff.role === "admin"}
     />
   );
 }

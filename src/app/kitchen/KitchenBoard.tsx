@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import ManualOrder from "./ManualOrder";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -41,6 +43,7 @@ export default function KitchenBoard({
   initialOrders,
   initialServed,
   email,
+  isAdmin,
 }: {
   restaurantId: string;
   restaurantName: string;
@@ -48,6 +51,7 @@ export default function KitchenBoard({
   initialOrders: KitchenOrder[];
   initialServed: number;
   email: string | null;
+  isAdmin: boolean;
 }) {
   const router = useRouter();
   const supabase = useMemo(() => supabaseBrowser(), []);
@@ -256,6 +260,20 @@ export default function KitchenBoard({
             {soundOk ? "Test sound" : "Sound unavailable"}
           </button>
         )}
+        <ManualOrder
+          onAdded={(n, table) => {
+            setNotice(`Order ${n} added for table ${table}.`);
+            refetch();
+          }}
+        />
+        {isAdmin && (
+          <Link
+            href="/admin"
+            className="grid h-11 place-items-center rounded-full border border-lime/25 px-4 text-sm font-semibold hover:border-kesar focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kesar"
+          >
+            Admin
+          </Link>
+        )}
         <form action="/auth/signout" method="post">
           <button
             className="h-11 rounded-full px-4 text-sm font-semibold text-lime-dim hover:text-lime focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kesar"
@@ -323,7 +341,7 @@ export default function KitchenBoard({
         })}
       </main>
 
-      {!shiftOn && <StartShift onStart={startShift} waiting={newCount} />}
+      {!shiftOn && <StartShift onStart={startShift} waiting={newCount} isAdmin={isAdmin} />}
     </div>
   );
 }
@@ -446,7 +464,7 @@ function ConnectionPill({ conn }: { conn: Conn }) {
   );
 }
 
-function StartShift({ onStart, waiting }: { onStart: () => void; waiting: number }) {
+function StartShift({ onStart, waiting, isAdmin }: { onStart: () => void; waiting: number; isAdmin: boolean }) {
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => button.current?.focus(), []);
   return (
@@ -467,6 +485,11 @@ function StartShift({ onStart, waiting }: { onStart: () => void; waiting: number
         >
           Start shift
         </button>
+        {isAdmin && (
+          <Link href="/admin" className="mt-6 inline-block py-2 font-semibold text-lime-dim underline underline-offset-4 hover:text-lime">
+            Go to the admin pages instead
+          </Link>
+        )}
       </div>
     </div>
   );

@@ -39,7 +39,16 @@ begin
   end if;
 
   if tg_op = 'INSERT' then
-    v_role := 'guest';  -- orders are only created by place_order, for guests
+    -- Orders are created only by place_order (service_role). The app's kitchen
+    -- board sends x-order-source when staff add an order; otherwise a guest did.
+    begin
+      v_role := nullif(current_setting('request.headers', true), '')::json ->> 'x-order-source';
+    exception when others then
+      v_role := null;  -- never let a bad header block an order
+    end;
+    if v_role is null or v_role not in ('guest', 'kitchen', 'admin') then
+      v_role := 'guest';
+    end if;
   else
     select s.role::text into v_role
     from public.staff s

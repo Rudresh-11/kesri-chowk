@@ -208,7 +208,7 @@ function OrderCard({ order: o, time }: { order: AdminOrder; time: (iso: string) 
             <span className="font-semibold text-lime">{e.status === "new" ? "Placed" : STATUS_LABEL[e.status]}</span>
             <span>
               {time(e.at)}
-              {e.actorRole && e.status !== "new" ? ` (${ACTOR[e.actorRole].toLowerCase()})` : ""}
+              {e.actorRole && e.actorRole !== "guest" ? ` (${ACTOR[e.actorRole].toLowerCase()})` : ""}
             </span>
           </li>
         ))}

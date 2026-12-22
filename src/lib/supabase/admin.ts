@@ -18,6 +18,27 @@ export function supabaseAdmin() {
   return client;
 }
 
+const staffClients = new Map<string, SupabaseClient>();
+
+/**
+ * Secret-key client for an order a member of staff adds on the kitchen board.
+ * The x-order-source header reaches Postgres as request.headers, where the
+ * order_events trigger records who added it. Only service_role can call
+ * place_order, so a guest can't set this.
+ */
+export function supabaseAdminForStaffOrder(role: "kitchen" | "admin") {
+  let c = staffClients.get(role);
+  if (!c) {
+    supabaseAdmin(); // checks the env
+    c = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: { headers: { "x-order-source": role } },
+    });
+    staffClients.set(role, c);
+  }
+  return c;
+}
+
 type SupabaseResult = { error: { message?: string; code?: string } | null };
 
 /** supabase-js reports a dropped connection as an error with no Postgres code. */

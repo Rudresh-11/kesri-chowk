@@ -4,32 +4,38 @@ import { businessDate, type GuestMenu, type OrderStatus, type OrderView } from "
 
 /** Menu for an active table's QR token, or null if the token is unknown or disabled. */
 export async function getGuestMenu(tableToken: string): Promise<GuestMenu | null> {
-  const db = supabaseAdmin();
-
   const { data: table, error: tableErr } = await withNetworkRetry(() =>
-    db.from("tables").select("label, restaurant_id").eq("qr_token", tableToken).eq("is_active", true).maybeSingle(),
+    supabaseAdmin().from("tables").select("label, restaurant_id").eq("qr_token", tableToken).eq("is_active", true).maybeSingle(),
   );
   if (tableErr) throw tableErr;
   if (!table) return null;
+  return { tableLabel: table.label, ...(await getRestaurantMenu(table.restaurant_id)) };
+}
 
+/**
+ * The orderable menu of a restaurant (available dishes, today's portions left).
+ * Server-only, secret-key client: callers must have checked who may see it.
+ */
+export async function getRestaurantMenu(restaurantId: string): Promise<Omit<GuestMenu, "tableLabel">> {
+  const db = supabaseAdmin();
   const { data: restaurant, error: restErr } = await withNetworkRetry(() =>
-    db.from("restaurants").select("name, timezone, gst_rate_bps, is_accepting_orders").eq("id", table.restaurant_id).single(),
+    db.from("restaurants").select("name, timezone, gst_rate_bps, is_accepting_orders").eq("id", restaurantId).single(),
   );
   if (restErr) throw restErr;
 
   const today = businessDate(restaurant.timezone);
   const [categories, items, stock] = await Promise.all([
-    withNetworkRetry(() => db.from("categories").select("id, name").eq("restaurant_id", table.restaurant_id).order("sort_order").order("name")),
+    withNetworkRetry(() => db.from("categories").select("id, name").eq("restaurant_id", restaurantId).order("sort_order").order("name")),
     withNetworkRetry(() =>
       db
         .from("menu_items")
         .select("id, category_id, name, description, price_paise, image_path, daily_portions")
-        .eq("restaurant_id", table.restaurant_id)
+        .eq("restaurant_id", restaurantId)
         .eq("is_available", true)
         .order("name"),
     ),
     withNetworkRetry(() =>
-      db.from("daily_stock").select("menu_item_id, portions_left").eq("restaurant_id", table.restaurant_id).eq("business_date", today),
+      db.from("daily_stock").select("menu_item_id, portions_left").eq("restaurant_id", restaurantId).eq("business_date", today),
     ),
   ]);
   for (const r of [categories, items, stock]) if (r.error) throw r.error;
@@ -37,7 +43,6 @@ export async function getGuestMenu(tableToken: string): Promise<GuestMenu | null
   const left = new Map((stock.data ?? []).map((s) => [s.menu_item_id as string, s.portions_left as number]));
 
   return {
-    tableLabel: table.label,
     restaurantName: restaurant.name,
     gstRateBps: restaurant.gst_rate_bps,
     isAcceptingOrders: restaurant.is_accepting_orders,
