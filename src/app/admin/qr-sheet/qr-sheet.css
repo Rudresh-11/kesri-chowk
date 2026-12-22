@@ -1,0 +1,11 @@
+/* Printable table cards: 4 per A4 page, black on white. */
+.qr-code svg { display: block; width: 100%; height: auto; }
+
+@page { size: A4; margin: 12mm; }
+@media print {
+  html, body { background: #fff !important; }
+  .no-print { display: none !important; }
+  .qr-sheet { min-height: 0; }
+  .qr-grid { max-width: none; padding: 0; gap: 8mm; }
+  .qr-card { break-inside: avoid; page-break-inside: avoid; height: 128mm; justify-content: center; }
+}

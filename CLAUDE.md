@@ -22,9 +22,10 @@ Use pnpm (node_modules was installed with it; `package-lock.json` is stale). The
 
 ## QR table ordering (Supabase)
 
-Built in phases: (1) schema/RLS/DB tests, (2) guest `/order?t=<token>`, (3) `/login` + `/kitchen` — done; (4) `/admin` + reports.
+Built in phases: (1) schema/RLS/DB tests, (2) guest `/order?t=<token>`, (3) `/login` + `/kitchen`, (4) `/admin` (Today, Menu, Tables & QR, Sales) — all done.
 
 - Guest flows use the secret-key client (`src/lib/supabase/admin.ts`, server-only). Staff pages use `@supabase/ssr` (`src/lib/supabase/server.ts` / `browser.ts`) so RLS applies; `src/middleware.ts` refreshes the session only for `/kitchen`, `/admin`, `/login`.
+- Admin changes are server actions in `src/app/admin/actions.ts` (admin check + the user's RLS client). Sales come from `public.sales_report(restaurant, from, to)` (SECURITY INVOKER, admins only, served orders only). QR codes are SVG from the `qrcode` package (`src/lib/admin/qr.ts`); their address is `NEXT_PUBLIC_SITE_URL` or the request host.
 - Staff accounts: public sign-up is off; create them with `node --env-file=.env.local scripts/add-staff.mjs <email> <admin|kitchen>`.
 - Kitchen board (`src/app/kitchen/KitchenBoard.tsx`): Realtime `postgres_changes` on `orders`, refetching on every event, on the channel's `system` ok (changes only stream after it, not at `SUBSCRIBED`), on reconnect/visibility, and every 60 s. Status changes are optimistic and go straight to the DB (triggers reject bad transitions with `invalid_transition`).
 
@@ -49,7 +50,6 @@ Built in phases: (1) schema/RLS/DB tests, (2) guest `/order?t=<token>`, (3) `/lo
 ## Conventions and gotchas
 
 - **Asset paths are relative** (`"media/thali.jpg"`, not `"/media/..."`) so the static build can be hosted under a sub-path. Keep new asset references relative.
-- Sub-path hosting: `python3 scripts/relativize.py out` rewrites `/_next/` references in `out/` to relative ones (see README for the extra `_next` → `n` rename needed on hosts that reserve `_`-prefixed paths). Normal hosting (Vercel, Netlify, Nginx) needs none of this.
 - Images use plain `<img>` (`images.unoptimized` in `next.config.ts`).
 - `@/*` maps to `src/*`.
 - The README's "Where things live" section mentions `src/scene/` and React Three Fiber; those no longer exist (the 3D scene was replaced by the video hero). `useWebGL` in `src/lib/hooks.ts` is currently unused.

@@ -18,5 +18,8 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     testTimeout: 60_000,
     hookTimeout: 60_000,
+    // The DB suites share one hosted project: run files one at a time so the
+    // concurrency suite's bursts don't delay the Realtime suite's events.
+    fileParallelism: false,
   },
 });
