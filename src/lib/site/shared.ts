@@ -2,7 +2,8 @@
 import type { GuestMenu } from "@/lib/qr/shared";
 
 export type PublicReview = { rating: number; comment: string | null; name: string | null; createdAt: string };
-export type ReviewSummary = { average: number; count: number; latest: PublicReview[] };
+/** counts[0] = 1-star … counts[4] = 5-star, over every published review. */
+export type ReviewSummary = { average: number; count: number; counts: [number, number, number, number, number]; latest: PublicReview[] };
 export type MostServedDish = { id: string; name: string; imageUrl: string | null; quantity: number };
 
 export type SiteData = {
@@ -11,7 +12,7 @@ export type SiteData = {
   mostServed: MostServedDish[];
 };
 
-export const NO_REVIEWS: ReviewSummary = { average: 0, count: 0, latest: [] };
+export const NO_REVIEWS: ReviewSummary = { average: 0, count: 0, counts: [0, 0, 0, 0, 0], latest: [] };
 
 /** 4.25 -> "4.3"; one decimal, as people expect for star averages. */
 export const ratingLabel = (avg: number) => (Math.round(avg * 10) / 10).toFixed(1);

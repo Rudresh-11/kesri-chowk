@@ -16,8 +16,8 @@ export const siteRestaurantId = cache(async (): Promise<string | null> => {
   return data?.id ?? null;
 });
 
-/** Published reviews: the average and count over all of them, and the latest few. */
-export async function getReviewSummary(restaurantId: string, latest = 9): Promise<ReviewSummary> {
+/** Published reviews: average, count and star breakdown over all of them, and the newest few for the page. */
+export async function getReviewSummary(restaurantId: string, latest = 100): Promise<ReviewSummary> {
   const { data, error } = await withNetworkRetry(() =>
     supabaseAdmin()
       .from("reviews")
@@ -25,7 +25,7 @@ export async function getReviewSummary(restaurantId: string, latest = 9): Promis
       .eq("restaurant_id", restaurantId)
       .eq("status", "published")
       .order("created_at", { ascending: false })
-      .limit(1000),
+      .limit(2000),
   );
   if (error) {
     // Before the reviews migration is applied the table doesn't exist: show no reviews.
@@ -34,9 +34,12 @@ export async function getReviewSummary(restaurantId: string, latest = 9): Promis
   }
   const rows = data ?? [];
   if (!rows.length) return NO_REVIEWS;
+  const counts: ReviewSummary["counts"] = [0, 0, 0, 0, 0];
+  for (const r of rows) counts[r.rating - 1]++;
   return {
     average: rows.reduce((s, r) => s + r.rating, 0) / rows.length,
     count: rows.length,
+    counts,
     latest: rows.slice(0, latest).map((r) => ({ rating: r.rating, comment: r.comment, name: r.guest_name, createdAt: r.created_at })),
   };
 }
@@ -62,7 +65,7 @@ export async function getMostServed(restaurantId: string, limit = 3): Promise<Mo
 export async function getSiteExtras(): Promise<Omit<SiteData, "menu">> {
   const id = await siteRestaurantId().catch(() => null);
   if (!id) return { reviews: NO_REVIEWS, mostServed: [] };
-  const [reviews, mostServed] = await Promise.all([getReviewSummary(id, 4).catch(() => NO_REVIEWS), getMostServed(id).catch(() => [])]);
+  const [reviews, mostServed] = await Promise.all([getReviewSummary(id, 30).catch(() => NO_REVIEWS), getMostServed(id).catch(() => [])]);
   return { reviews, mostServed };
 }
 
