@@ -54,7 +54,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               Sign out
             </button>
           </form>
-          <div className="basis-full">
+          <div className="min-w-0 basis-full">
             <AdminNav waiting={waiting ?? 0} />
           </div>
         </div>

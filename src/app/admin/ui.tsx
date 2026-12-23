@@ -87,7 +87,7 @@ const NAV = [
 export function AdminNav({ waiting = 0 }: { waiting?: number }) {
   const path = usePathname();
   return (
-    <nav aria-label="Admin" className="-mx-1 flex gap-1 overflow-x-auto">
+    <nav aria-label="Admin" className="-mx-1 flex min-w-0 gap-1 overflow-x-auto">
       {NAV.map((n) => {
         const active = n.href === "/admin" ? path === "/admin" : path.startsWith(n.href);
         return (
