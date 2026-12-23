@@ -11,6 +11,8 @@ export default function Reviews({ reviews, compact = false }: { reviews: ReviewS
   if (!reviews.count) return null;
   const shown = compact ? reviews.latest.slice(0, 4) : reviews.latest;
   const titleId = compact ? "reviews-compact" : "reviews-title";
+  // scripts/sample-reviews.mjs adds "[SAMPLE] …" reviews for previewing: say so.
+  const hasSamples = reviews.latest.some((r) => r.name?.startsWith("[SAMPLE]"));
   return (
     <section id={compact ? undefined : "reviews"} aria-labelledby={titleId} className={compact ? "" : "bg-teak-2 py-20 md:py-28"}>
       <div className={compact ? "" : "mx-auto max-w-[1440px] px-5 md:px-10"}>
@@ -28,6 +30,12 @@ export default function Reviews({ reviews, compact = false }: { reviews: ReviewS
             </span>
           </p>
         </div>
+
+        {hasSamples && (
+          <p className="mt-4 rounded-xl border border-kesar/40 px-4 py-2 text-sm text-kesar-soft">
+            Sample reviews, shown to preview this section. Real guest reviews will replace them.
+          </p>
+        )}
 
         <ul className={compact ? "mt-5 space-y-5" : "mt-10 gap-8 sm:columns-2 lg:columns-3"}>
           {shown.map((r, i) => (

@@ -26,7 +26,7 @@ One Supabase project holds everything. Install the [Supabase CLI](https://supaba
 
 1. **Link the project:** `supabase login`, then `supabase link --project-ref <project-ref>`.
 2. **Create the schema:** `supabase db push --remote --yes` applies `supabase/migrations/` (tables, row-level security, `place_order`, the sales report, Realtime, the `menu-images` storage bucket).
-3. **Seed it once:** paste `supabase/seed.sql` into the dashboard's SQL editor and run it. It creates Kesari Chowk, tables T1 to T5 and 12 dishes marked `[SAMPLE]`. Replace the sample dishes from `/admin/menu`: the home page shows this same menu. Optionally `node --env-file=.env.local scripts/attach-food-photos.mjs` puts the site's food photos on matching dishes that have none.
+3. **Seed it once:** paste `supabase/seed.sql` into the dashboard's SQL editor and run it. It creates Kesari Chowk, tables T1 to T5 and 12 dishes marked `[SAMPLE]`. Replace the sample dishes from `/admin/menu`: the home page shows this same menu. Optionally `node --env-file=.env.local scripts/attach-food-photos.mjs` puts the site's food photos on matching dishes that have none. `scripts/sample-reviews.mjs` adds 20 reviews labelled as samples to preview the Reviews section; remove them before launch with `--remove`.
 4. **Turn off public sign-up:** Dashboard → Authentication → Sign In / Providers → switch off "Allow new users to sign up". Staff accounts are created with the script below.
 5. **Get the keys:** Dashboard → Project Settings → API Keys. Put them in `.env.local`:
    - `NEXT_PUBLIC_SUPABASE_URL`: the project URL
