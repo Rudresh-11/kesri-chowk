@@ -44,12 +44,14 @@ export default function Reviews({ reviews, compact = false }: { reviews: ReviewS
               {r.comment && <blockquote className={`mt-3 leading-relaxed ${compact ? "" : "text-lg"}`}>{r.comment}</blockquote>}
               <p className="mt-3 text-sm text-lime/60">
                 {r.name ?? "A guest"}, {month(r.createdAt)}
+                {!r.name?.startsWith("[SAMPLE]") && (
                 <span className="ml-2 inline-flex items-center gap-1 text-cane">
                   <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
                     <path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                   Ate here
                 </span>
+                )}
               </p>
             </li>
           ))}

@@ -36,3 +36,13 @@ describe("site helpers", () => {
     expect(badPhone.success ? "" : badPhone.error.issues[0].message).toBe("Enter a 10-digit mobile number");
   });
 });
+
+describe("review names", () => {
+  it("a guest can't label their review as a sample", async () => {
+    const { ReviewSchema } = await import("@/lib/site/booking");
+    const parse = (name: string) => ReviewSchema.parse({ orderToken: "a".repeat(32), rating: 5, name }).name;
+    expect(parse("[SAMPLE] Rudresh")).toBe("Rudresh");
+    expect(parse("[ sample ]")).toBe("");
+    expect(parse("Asha")).toBe("Asha");
+  });
+});

@@ -30,7 +30,12 @@ export const ReviewSchema = z.object({
   orderToken: TokenSchema,
   rating: z.number().int().min(1).max(5),
   comment: z.string().trim().max(500).optional(),
-  name: z.string().trim().max(40).optional(),
+  // "[SAMPLE]" marks preview reviews (scripts/sample-reviews.mjs): a guest can't use it.
+  name: z
+    .string()
+    .max(60)
+    .transform((v) => v.replace(/\[\s*sample\s*\]/gi, "").trim().slice(0, 40))
+    .optional(),
 });
 
 export type BookingErrorCode = "slot_full" | "too_many_bookings" | "bad_request" | "unavailable" | "server_error";
