@@ -2,27 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { useCart } from "@/lib/cart";
 
 const LINKS = [
   { href: "#chowk", label: "The chowk" },
   { href: "#story", label: "Story" },
   { href: "#menu", label: "Menu" },
+  { href: "#reviews", label: "Reviews" },
   { href: "#reserve", label: "Book a table" },
   { href: "#visit", label: "Visit" },
 ];
 
-export function BagIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden>
-      <path d="M5 8h14l-1.2 12H6.2L5 8Z" strokeLinejoin="round" />
-      <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
-    </svg>
-  );
-}
-
 export default function Nav() {
-  const { count, setOpen } = useCart();
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
   useEffect(() => {
@@ -41,32 +31,19 @@ export default function Nav() {
           <span className="hidden text-sm text-lime-dim sm:inline">Pure veg</span>
         </a>
         <ul className="hidden items-center gap-8 lg:flex">
-          {LINKS.map((l) => (
+          {LINKS.filter((l) => l.href !== "#reserve").map((l) => (
             <li key={l.href}>
               <a href={l.href} className="text-[0.95rem] text-lime/80 transition-colors hover:text-kesar">{l.label}</a>
             </li>
           ))}
         </ul>
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => setOpen(true)}
-            className="relative flex h-11 items-center gap-2 rounded-full border border-lime/25 px-4 text-sm transition-colors hover:border-lime/70"
-            aria-label={`Open your order, ${count} item${count === 1 ? "" : "s"}`}
+          <a
+            href="#reserve"
+            className="flex h-11 items-center rounded-full border border-lime/25 px-4 text-sm transition-colors hover:border-lime/70"
           >
-            <BagIcon className="h-5 w-5" />
-            <span className="hidden sm:inline">Your order</span>
-            <AnimatePresence>
-              {count > 0 && (
-                <motion.span
-                  key={count}
-                  initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}
-                  className="grid h-6 min-w-6 place-items-center rounded-full bg-kesar px-1.5 text-xs font-bold text-teak"
-                >
-                  {count}
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </button>
+            Book a table
+          </a>
           <button
             className="grid h-11 w-11 place-items-center rounded-full border border-lime/25 lg:hidden"
             onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-controls="mobile-nav" aria-label="Menu"

@@ -4,10 +4,10 @@ Next.js 15 (App Router) + TypeScript + Tailwind v4 + Supabase (Postgres, Auth, R
 
 | Page | Who | What |
 | --- | --- | --- |
-| `/` | Everyone | The restaurant's website (scroll-driven video hero, menu, story, visit). |
-| `/order?t=<token>` | Guests, from a table's QR code | Menu, cart, place an order, live status. No login. Pay at the counter. |
+| `/` | Everyone | The restaurant's website: scroll-driven hero, live menu (view only), most ordered, guest reviews, table booking, visit. |
+| `/order?t=<token>` | Guests, from a table's QR code | Menu, cart, place an order, live status, rate the meal once served, a little about the restaurant. No login. Pay at the counter. |
 | `/kitchen` | Kitchen staff and admins | Live board: New, Preparing, Ready. |
-| `/admin` | Admins | Today (pause ordering, portions), Menu, Tables & QR codes, Sales. |
+| `/admin` | Admins | Today (pause ordering, portions), Orders, Bookings, Reviews, Menu, Tables & QR codes, Sales. |
 | `/login` | Staff | Email and password. There is no public sign-up. |
 
 ## Run it locally
@@ -26,7 +26,7 @@ One Supabase project holds everything. Install the [Supabase CLI](https://supaba
 
 1. **Link the project:** `supabase login`, then `supabase link --project-ref <project-ref>`.
 2. **Create the schema:** `supabase db push --remote --yes` applies `supabase/migrations/` (tables, row-level security, `place_order`, the sales report, Realtime, the `menu-images` storage bucket).
-3. **Seed it once:** paste `supabase/seed.sql` into the dashboard's SQL editor and run it. It creates Kesari Chowk, tables T1 to T5 and 12 dishes marked `[SAMPLE]`. Replace the sample dishes from `/admin/menu`.
+3. **Seed it once:** paste `supabase/seed.sql` into the dashboard's SQL editor and run it. It creates Kesari Chowk, tables T1 to T5 and 12 dishes marked `[SAMPLE]`. Replace the sample dishes from `/admin/menu`: the home page shows this same menu. Optionally `node --env-file=.env.local scripts/attach-food-photos.mjs` puts the site's food photos on matching dishes that have none.
 4. **Turn off public sign-up:** Dashboard → Authentication → Sign In / Providers → switch off "Allow new users to sign up". Staff accounts are created with the script below.
 5. **Get the keys:** Dashboard → Project Settings → API Keys. Put them in `.env.local`:
    - `NEXT_PUBLIC_SUPABASE_URL`: the project URL
@@ -62,7 +62,9 @@ The script prints a random password once; hand it over in person. Running it aga
 2. **In the kitchen:** open `/kitchen` on the tablet, sign in, tap **Start shift** (turns on the sound and keeps the screen awake). New orders ring and appear in New.
 3. **Guests** scan the QR code on their table, order, and watch the status on their phone. They pay at the counter.
 4. **A QR code is lost or copied:** `/admin/tables` → **New QR code** on that table, then print and replace it. The old code stops working at once.
-5. **After closing:** `/admin/sales` shows the day's served orders, GST and best sellers.
+5. **Bookings:** table requests from the website appear on `/admin/bookings` (and as a count on `/admin`). Call the guest, then **Confirm**; **Cancel booking** frees the seats. "Seats per time" sets how many guests can book each half hour (0 stops online booking).
+6. **Reviews:** once their order is served, guests can rate it on their phone. Ratings wait on `/admin/reviews` (the nav shows how many) until you **Publish** them; only published ones appear on the website.
+7. **After closing:** `/admin/sales` shows the day's served orders, GST and best sellers.
 
 ## Where things live
 
@@ -70,6 +72,6 @@ The script prints a random password once; hand it over in person. Running it aga
 - `src/app/kitchen`, `src/app/admin`, `src/app/login`: staff pages (signed-in Supabase client, so row-level security applies).
 - `src/lib/qr`, `src/lib/kitchen`, `src/lib/admin`, `src/lib/supabase`: shared logic and Supabase clients. `src/middleware.ts` keeps staff sessions fresh.
 - `supabase/migrations`: the database. `supabase/tests/database`: pgTAP tests. `tests/`: Vitest tests.
-- `src/data/site.ts`: name, phone, address, hours for the website (**placeholders, replace before launch**). `src/data/menu.ts`: the website's menu section (separate from the ordering menu in the database).
-- `src/components/Hero.tsx`: the scroll-scrubbed video hero (`public/media/kc-journey*.mp4`).
-- `src/lib/api.ts`: mock functions behind the website's own cart and reservation form (not the QR ordering).
+- `src/data/site.ts`: name, phone, address, hours for the website (**placeholders, replace before launch**). The website's menu is the live menu from `/admin/menu`.
+- `src/components/Hero.tsx`: the scroll-scrubbed hero (`public/media/kc-journey.mp4` on desktop, canvas frames from `public/media/hero-m/` on phones).
+- `src/lib/site`, `src/app/api/bookings`, `src/app/api/reviews`: the website's live menu, reviews, most-ordered dishes and bookings.

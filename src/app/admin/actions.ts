@@ -229,3 +229,51 @@ export const newQrCode = act(async ({ supabase }, fd) => {
   if (error) return fail(error, "QR code");
   return { ok: true, message: "New QR code made. The old one has stopped working: print and replace it." };
 });
+
+// --- Reviews and bookings ---------------------------------------------------------
+
+const REVIEW_STATUS = z.enum(["pending", "published", "hidden"]);
+const BOOKING_STATUS = z.enum(["requested", "confirmed", "cancelled"]);
+
+export const setReviewStatus = act(async ({ supabase, staff }, fd) => {
+  const status = REVIEW_STATUS.parse(fd.get("status"));
+  const { data, error } = await supabase
+    .from("reviews")
+    .update({ status })
+    .eq("id", id(fd))
+    .eq("restaurant_id", staff.restaurantId)
+    .select("id");
+  if (error) return fail(error, "Review");
+  if (!data?.length) return { ok: false, error: "That review is gone. Reload the page." };
+  // The home page shows published reviews: refresh it now rather than in 2 minutes.
+  revalidatePath("/");
+  return {
+    ok: true,
+    message: status === "published" ? "Published. It's on the website now." : status === "hidden" ? "Hidden from the website." : "Moved back to waiting.",
+  };
+});
+
+export const setBookingStatus = act(async ({ supabase, staff }, fd) => {
+  const status = BOOKING_STATUS.parse(fd.get("status"));
+  const { data, error } = await supabase
+    .from("bookings")
+    .update({ status })
+    .eq("id", id(fd))
+    .eq("restaurant_id", staff.restaurantId)
+    .select("id");
+  if (error) return fail(error, "Booking");
+  if (!data?.length) return { ok: false, error: "That booking is gone. Reload the page." };
+  return { ok: true, message: status === "confirmed" ? "Confirmed." : status === "cancelled" ? "Cancelled. The seats are free again." : "Marked as not confirmed yet." };
+});
+
+export const setSeatsPerSlot = act(async ({ supabase, staff }, fd) => {
+  const seats = z.coerce
+    .number({ error: "Enter a number of seats." })
+    .int("Enter a whole number.")
+    .min(0, "Seats can't be below 0.")
+    .max(500, "That's more than 500 seats.")
+    .parse(fd.get("seats"));
+  const { error } = await supabase.from("restaurants").update({ booking_seats_per_slot: seats }).eq("id", staff.restaurantId);
+  if (error) return fail(error, "Seats per time");
+  return { ok: true, message: seats === 0 ? "Online booking is closed. Guests are asked to call." : `Up to ${seats} guests can book each time.` };
+});

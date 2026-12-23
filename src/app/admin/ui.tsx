@@ -76,12 +76,15 @@ export function Submit({
 const NAV = [
   { href: "/admin", label: "Today" },
   { href: "/admin/orders", label: "Orders" },
+  { href: "/admin/bookings", label: "Bookings" },
+  { href: "/admin/reviews", label: "Reviews" },
   { href: "/admin/menu", label: "Menu" },
   { href: "/admin/tables", label: "Tables & QR" },
   { href: "/admin/sales", label: "Sales" },
 ];
 
-export function AdminNav() {
+/** waiting: reviews waiting for a decision, shown on the Reviews link. */
+export function AdminNav({ waiting = 0 }: { waiting?: number }) {
   const path = usePathname();
   return (
     <nav aria-label="Admin" className="-mx-1 flex gap-1 overflow-x-auto">
@@ -97,6 +100,12 @@ export function AdminNav() {
             }`}
           >
             {n.label}
+            {n.href === "/admin/reviews" && waiting > 0 && (
+              <span className={`ml-1.5 rounded-full px-1.5 text-sm tabular-nums ${active ? "bg-teak/20" : "bg-kesar text-teak"}`}>
+                {waiting}
+                <span className="sr-only"> waiting</span>
+              </span>
+            )}
           </Link>
         );
       })}

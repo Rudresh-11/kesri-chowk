@@ -9,6 +9,9 @@ import {
   formatRate, formatRupees, isFinalStatus, orderTotals,
   type GuestItem, type GuestMenu, type OrderStatus, type OrderView,
 } from "@/lib/qr/shared";
+import type { MostServedDish, ReviewSummary } from "@/lib/site/shared";
+import RateMeal from "./RateMeal";
+import AboutUs from "./AboutUs";
 
 /* ----------------------------------------------------------------------------
    Persistence: one record per table, so a refresh keeps the cart, the pending
@@ -44,7 +47,17 @@ const maxFor = (item: GuestItem) => Math.min(MAX_QTY_PER_ITEM, item.portionsLeft
 
 type View = { kind: "menu" } | { kind: "cart" } | { kind: "track"; publicToken: string };
 
-export default function OrderApp({ tableToken, menu }: { tableToken: string; menu: GuestMenu }) {
+export default function OrderApp({
+  tableToken,
+  menu,
+  reviews,
+  mostServed,
+}: {
+  tableToken: string;
+  menu: GuestMenu;
+  reviews: ReviewSummary;
+  mostServed: MostServedDish[];
+}) {
   const router = useRouter();
   const [stored, setStored] = useState<Stored>(EMPTY);
   const [hydrated, setHydrated] = useState(false);
@@ -192,6 +205,9 @@ export default function OrderApp({ tableToken, menu }: { tableToken: string; men
           view={orderViews[tracked]}
           number={stored.orders.find((o) => o.publicToken === tracked)?.number}
           onBack={() => setView({ kind: "menu" })}
+          publicToken={tracked}
+          reviews={reviews}
+          mostServed={mostServed}
         />
       ) : (
         <MenuList menu={menu} cart={stored.cart} setQty={setQty} />
@@ -616,7 +632,21 @@ function StatusDot({ status }: { status?: OrderStatus }) {
   return <span aria-hidden className={`size-2 rounded-full ${color}`} />;
 }
 
-function TrackOrder({ view, number, onBack }: { view?: OrderView; number?: number; onBack: () => void }) {
+function TrackOrder({
+  view,
+  number,
+  onBack,
+  publicToken,
+  reviews,
+  mostServed,
+}: {
+  view?: OrderView;
+  number?: number;
+  onBack: () => void;
+  publicToken: string;
+  reviews: ReviewSummary;
+  mostServed: MostServedDish[];
+}) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { headingRef.current?.focus(); window.scrollTo({ top: 0 }); }, []);
 
@@ -682,9 +712,13 @@ function TrackOrder({ view, number, onBack }: { view?: OrderView; number?: numbe
         </section>
       )}
 
+      {status === "served" && <RateMeal key={publicToken} orderToken={publicToken} />}
+
       <button onClick={onBack} className="mt-10 min-h-12 w-full rounded-full border border-kesar font-semibold text-kesar">
         Order more dishes
       </button>
+
+      <AboutUs reviews={reviews} mostServed={mostServed} />
     </main>
   );
 }

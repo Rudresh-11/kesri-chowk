@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { TokenSchema } from "@/lib/qr/schemas";
 import { getGuestMenu } from "@/lib/qr/server";
+import { getSiteExtras } from "@/lib/site/server";
 import OrderApp from "./OrderApp";
 import "./order.css";
 
@@ -17,6 +18,7 @@ export default async function OrderPage({ searchParams }: { searchParams: Promis
 
   let menu = null;
   let failed = false;
+  const extras = token.success ? getSiteExtras() : null; // in parallel with the menu
   if (token.success) {
     try {
       menu = await getGuestMenu(token.data);
@@ -41,7 +43,8 @@ export default async function OrderPage({ searchParams }: { searchParams: Promis
     );
   }
 
-  return <OrderApp key={token.data} tableToken={token.data} menu={menu} />;
+  const { reviews, mostServed } = (await extras)!;
+  return <OrderApp key={token.data} tableToken={token.data} menu={menu} reviews={reviews} mostServed={mostServed} />;
 }
 
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {

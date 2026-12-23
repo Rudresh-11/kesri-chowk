@@ -20,6 +20,9 @@ interface Chapter {
 }
 
 const FILM = { desktop: "media/kc-journey.mp4", mobile: "media/kc-journey-m.mp4", duration: 24.24 };
+/** Portrait screens scrub WebP frames on a canvas (scripts/extract-hero-frames.cjs): no <video>, so no play button. */
+const FRAMES = { dir: "media/hero-m", fps: 10, count: 242 };
+const framePath = (i: number) => `${FRAMES.dir}/f-${String(i).padStart(3, "0")}.webp`;
 
 const CHAPTERS: Chapter[] = [
   { id: "arrive", label: "From above", from: 0, to: 9, scroll: 1.8, poster: "media/kc-journey-0.jpg" },
@@ -44,7 +47,11 @@ export default function Hero() {
     const mobile = window.matchMedia("(max-width: 860px), (hover: none) and (pointer: coarse)").matches;
     const bands = [...el.querySelectorAll<HTMLElement>("[data-band]")];
     const copies = bands.map((b) => b.querySelector<HTMLElement>("[data-copy]"));
+    // Portrait (phones, tablets held upright): canvas frames. Otherwise the film.
+    const useFrames = !reduce && window.innerWidth / window.innerHeight <= 0.8;
     let video: HTMLVideoElement | null = null, url = "", ready = false, destroyed = false;
+    let canvas: HTMLCanvasElement | null = null, ctx: CanvasRenderingContext2D | null = null, drawn = -1;
+    const frames: (HTMLImageElement | undefined)[] = new Array(FRAMES.count);
     let top = 0, starts: number[] = [], ends: number[] = [], current = 0, target = 0, last = -1, raf = 0;
     const abort = new AbortController();
 
@@ -55,6 +62,31 @@ export default function Hero() {
       ends = bands.map((b, i) => starts[i] + b.getBoundingClientRect().height);
       // the final band ends when the stage starts to scroll away
       ends[ends.length - 1] -= window.innerHeight;
+      if (canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(holder.clientWidth * dpr);
+        canvas.height = Math.round(holder.clientHeight * dpr);
+        drawn = -1;
+      }
+    };
+
+    /** Draws the loaded frame nearest to film time t, cover-fitted. */
+    const drawAt = (t: number) => {
+      if (!canvas || !ctx) return;
+      const want = Math.round(clamp(t, 0, FILM.duration) * FRAMES.fps);
+      let idx = -1;
+      for (let d = 0; d < FRAMES.count; d++) {
+        const a = want - d, b = want + d;
+        if (a >= 0 && a < FRAMES.count && frames[a]) { idx = a; break; }
+        if (b >= 0 && b < FRAMES.count && frames[b]) { idx = b; break; }
+      }
+      if (idx < 0 || idx === drawn) return;
+      const img = frames[idx]!;
+      const scale = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
+      const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+      ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+      if (drawn < 0) setPainted(true);
+      drawn = idx;
     };
 
     const read = () => {
@@ -84,7 +116,10 @@ export default function Hero() {
     const tick = () => {
       if (destroyed) return;
       read();
-      if (video && ready && !video.seeking) {
+      if (canvas && ready) {
+        current += (target - current) * 0.18;
+        drawAt(current);
+      } else if (video && ready && !video.seeking) {
         current += (target - current) * 0.18;
         const t = clamp(current, 0, FILM.duration - 0.05);
         if (Math.abs(video.currentTime - t) > (mobile ? 0.03 : 0.01)) {
@@ -94,8 +129,39 @@ export default function Hero() {
       raf = requestAnimationFrame(tick);
     };
 
+    // Coarse to fine (every 8th frame, then 4th, 2nd, all), a few at a time,
+    // so scrubbing works early and sharpens as the rest arrive.
+    const loadFrames = async () => {
+      canvas = document.createElement("canvas");
+      canvas.className = "absolute inset-0 h-full w-full";
+      ctx = canvas.getContext("2d");
+      holder.append(canvas);
+      layout();
+      const order: number[] = [];
+      for (const step of [8, 4, 2, 1]) for (let i = 0; i < FRAMES.count; i += step) if (!order.includes(i)) order.push(i);
+      let next = 0;
+      const worker = async () => {
+        while (!destroyed && next < order.length) {
+          const i = order[next++];
+          const img = new Image();
+          img.decoding = "async";
+          img.src = framePath(i);
+          try {
+            await img.decode();
+          } catch {
+            continue; // a missing frame is filled by its neighbours
+          }
+          if (destroyed) return;
+          frames[i] = img;
+          if (!ready) { ready = true; current = target; }
+        }
+      };
+      await Promise.all(Array.from({ length: 6 }, worker));
+    };
+
     const load = async () => {
       if (reduce) return;
+      if (useFrames) return loadFrames();
       try {
         const res = await fetch(mobile ? FILM.mobile : FILM.desktop, { signal: abort.signal });
         if (!res.ok) return;
@@ -127,6 +193,7 @@ export default function Hero() {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", layout);
       video?.remove();
+      canvas?.remove();
       if (url) URL.revokeObjectURL(url);
     };
   }, []);
@@ -248,7 +315,7 @@ function ChapterCopy({ index }: { index: number }) {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a href="#reserve" className="btn btn-gold">Book a table</a>
-            <a href="#menu" className="btn btn-ghost backdrop-blur-sm">Order online</a>
+            <a href="#menu" className="btn btn-ghost backdrop-blur-sm">See the menu</a>
           </div>
         </>
       );

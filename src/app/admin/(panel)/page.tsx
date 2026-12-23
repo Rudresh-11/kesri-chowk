@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { adminOrNull } from "@/lib/admin/server";
 import { businessDate, formatRupees } from "@/lib/qr/shared";
 import { fetchOpenOrders } from "@/lib/kitchen/orders";
@@ -14,7 +15,7 @@ export default async function TodayPage() {
   const { supabase, staff } = ctx;
   const today = businessDate(staff.timezone);
 
-  const [restaurant, categories, items, stock, open, sales] = await Promise.all([
+  const [restaurant, categories, items, stock, open, sales, bookings] = await Promise.all([
     supabase.from("restaurants").select("is_accepting_orders").eq("id", staff.restaurantId).single(),
     supabase.from("categories").select("id, name").eq("restaurant_id", staff.restaurantId).order("sort_order").order("name"),
     supabase
@@ -26,7 +27,9 @@ export default async function TodayPage() {
     supabase.from("daily_stock").select("menu_item_id, portions_left").eq("restaurant_id", staff.restaurantId).eq("business_date", today),
     fetchOpenOrders(supabase, staff.restaurantId).catch(() => null),
     getSales(supabase, staff.restaurantId, today, today),
+    supabase.from("bookings").select("guests, status").eq("restaurant_id", staff.restaurantId).eq("booking_date", today).neq("status", "cancelled"),
   ]);
+  const booked = bookings.error ? null : (bookings.data ?? []);
 
   const accepting = restaurant.data?.is_accepting_orders ?? true;
   const left = new Map((stock.data ?? []).map((s) => [s.menu_item_id as string, s.portions_left as number]));
@@ -70,6 +73,15 @@ export default async function TodayPage() {
         <Stat label="Ready to serve" value={open ? String(open.filter((o) => o.status === "ready").length) : "—"} />
       </section>
       {!sales && <p className="text-sm text-lime-dim">Sales figures aren&apos;t available right now.</p>}
+      {booked && (
+        <p className="text-lime-dim">
+          <Link href="/admin/bookings" className="font-semibold text-lime underline underline-offset-4">
+            {booked.length ? `${booked.length} ${booked.length === 1 ? "booking" : "bookings"} today` : "No bookings today"}
+          </Link>
+          {booked.length > 0 && <>, {booked.reduce((s, b) => s + (b.guests as number), 0)} guests
+            {booked.some((b) => b.status === "requested") && <>, {booked.filter((b) => b.status === "requested").length} not confirmed yet</>}</>}
+        </p>
+      )}
 
       <section aria-labelledby="portions">
         <h2 id="portions" className="display text-3xl">

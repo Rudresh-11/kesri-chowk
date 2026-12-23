@@ -32,6 +32,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     );
   }
 
+  // Before the reviews migration the table is missing: the count is just 0.
+  const { count: waiting } = await ctx.supabase
+    .from("reviews")
+    .select("id", { count: "exact", head: true })
+    .eq("restaurant_id", ctx.staff.restaurantId)
+    .eq("status", "pending");
+
   return (
     <div className="min-h-dvh">
       <header className="border-b border-lime/10">
@@ -48,7 +55,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </button>
           </form>
           <div className="basis-full">
-            <AdminNav />
+            <AdminNav waiting={waiting ?? 0} />
           </div>
         </div>
       </header>
