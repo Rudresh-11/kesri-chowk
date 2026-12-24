@@ -63,7 +63,7 @@ async function order(p: Place, table: number, items: { id: string; qty: number }
   });
   if (error) throw new Error(error.message);
   const row = (data as { order_id: string; public_token: string }[])[0];
-  if (served) for (const status of ["preparing", "ready", "served"]) await must(() => db.from("orders").update({ status }).eq("id", row.order_id));
+  if (served) await must(() => db.from("orders").update({ status: "served" }).eq("id", row.order_id));
   return row.public_token;
 }
 

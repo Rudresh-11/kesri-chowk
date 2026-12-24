@@ -5,15 +5,28 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { OrderStatus } from "@/lib/qr/shared";
 
+/** Orders still to be served. 'preparing' and 'ready' are only on orders from before one-step serving. */
 export type OpenStatus = "new" | "preparing" | "ready";
 export const OPEN_STATUSES: OpenStatus[] = ["new", "preparing", "ready"];
 
-/** The one forward step for each column. */
-export const NEXT_STATUS: Record<OpenStatus, Exclude<OrderStatus, "new">> = {
-  new: "preparing",
-  preparing: "ready",
-  ready: "served",
-};
+const OLD_STEPS: OrderStatus[] = ["preparing", "ready", "served"];
+
+/**
+ * Marks an order served or cancelled. Until the one_step_orders migration is
+ * applied the database still wants new -> preparing -> ready -> served, so if
+ * the direct step is refused this walks the old steps (remove once applied).
+ */
+export async function closeOrder(client: SupabaseClient, order: { id: string; status: OpenStatus }, to: "served" | "cancelled") {
+  const set = (status: OrderStatus) => client.from("orders").update({ status }).eq("id", order.id).select("id");
+  const first = await set(to);
+  if (first.error?.message !== "invalid_transition" || to !== "served") return first;
+  let res = first;
+  for (const status of OLD_STEPS.slice(OLD_STEPS.indexOf(order.status) + 1)) {
+    res = await set(status);
+    if (res.error || !res.data?.length) return res;
+  }
+  return res;
+}
 
 export type KitchenOrder = {
   id: string;

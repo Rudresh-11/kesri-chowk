@@ -155,15 +155,17 @@ create temp table o_flow as
 select * from public.place_order('test-token-a4-aaaaaaaaaaaaaaaa',
   '[{"menu_item_id":"7e570000-0000-4000-8000-000000000101","quantity":1}]', null, '00000000-0000-4000-8000-000000000004');
 select is((select order_number from o_flow), 4, 'order numbers count up per restaurant per day');
+select throws_ok($$ update public.orders set status = 'preparing' where id = (select order_id from o_flow) $$,
+  'P0001', 'invalid_transition', 'new -> preparing is no longer used');
 select throws_ok($$ update public.orders set status = 'ready' where id = (select order_id from o_flow) $$,
-  'P0001', 'invalid_transition', 'new -> ready is not allowed');
-select lives_ok($$ update public.orders set status = 'preparing' where id = (select order_id from o_flow) $$, 'new -> preparing');
+  'P0001', 'invalid_transition', 'new -> ready is no longer used');
+select lives_ok($$ update public.orders set status = 'served' where id = (select order_id from o_flow) $$, 'new -> served in one step');
 select throws_ok($$ update public.orders set status = 'new' where id = (select order_id from o_flow) $$,
-  'P0001', 'invalid_transition', 'preparing -> new is not allowed');
-select lives_ok($$ update public.orders set status = 'ready' where id = (select order_id from o_flow) $$, 'preparing -> ready');
+  'P0001', 'invalid_transition', 'served -> new is not allowed');
 select throws_ok($$ update public.orders set status = 'cancelled' where id = (select order_id from o_flow) $$,
-  'P0001', 'invalid_transition', 'ready -> cancelled is not allowed');
-select lives_ok($$ update public.orders set status = 'served' where id = (select order_id from o_flow) $$, 'ready -> served');
+  'P0001', 'invalid_transition', 'served -> cancelled is not allowed');
+select throws_ok($$ update public.orders set status = 'served' where id = (select order_id from o_flow) $$,
+  'P0001', 'invalid_transition', 'served is final');
 select throws_ok($$ update public.orders set note = 'changed' where id = (select order_id from o_flow) $$,
   'P0001', 'order_immutable', 'columns other than status cannot change');
 

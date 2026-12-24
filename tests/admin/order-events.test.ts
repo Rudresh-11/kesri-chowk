@@ -101,12 +101,9 @@ describe("order_events", () => {
 
   it("records every status change with the role of the person who made it", async () => {
     const id = await placeOrder(A, 3);
-    for (const s of ["preparing", "ready"]) await must(() => kitchen.from("orders").update({ status: s }).eq("id", id).select("id"));
     await must(() => admin.from("orders").update({ status: "served" }).eq("id", id).select("id"));
     expect(await eventsOf(id)).toEqual([
       { status: "new", actor_role: "guest" },
-      { status: "preparing", actor_role: "kitchen" },
-      { status: "ready", actor_role: "kitchen" },
       { status: "served", actor_role: "admin" },
     ]);
   });
@@ -142,6 +139,6 @@ describe("order_events", () => {
     const res = await fetchOrders(admin, A.id, today, today);
     expect(res?.fullHistory).toBe(true);
     const served = res!.orders.find((o) => o.status === "served")!;
-    expect(served.events.map((e) => `${e.status}:${e.actorRole}`)).toEqual(["new:guest", "preparing:kitchen", "ready:kitchen", "served:admin"]);
+    expect(served.events.map((e) => `${e.status}:${e.actorRole}`)).toEqual(["new:guest", "served:admin"]);
   });
 });

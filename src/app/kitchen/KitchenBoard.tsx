@@ -4,31 +4,11 @@ import ManualOrder from "./ManualOrder";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
-import {
-  countServed,
-  elapsedLabel,
-  fetchOpenOrders,
-  minutesSince,
-  NEXT_STATUS,
-  type KitchenOrder,
-  type OpenStatus,
-} from "@/lib/kitchen/orders";
+import { closeOrder, countServed, elapsedLabel, fetchOpenOrders, minutesSince, type KitchenOrder } from "@/lib/kitchen/orders";
 import { businessDate } from "@/lib/qr/shared";
 
 type Conn = "connecting" | "live" | "offline";
-type Target = "preparing" | "ready" | "served" | "cancelled";
-
-const COLUMNS: { status: OpenStatus; title: string; empty: string; band: string }[] = [
-  { status: "new", title: "New", empty: "Nothing waiting. New orders appear here with a sound.", band: "bg-kesar" },
-  { status: "preparing", title: "Preparing", empty: "Nothing on the stove.", band: "bg-laterite" },
-  { status: "ready", title: "Ready", empty: "Nothing waiting to be served.", band: "bg-cane" },
-];
-
-const ACTION: Record<OpenStatus, string> = {
-  new: "Start preparing",
-  preparing: "Mark ready",
-  ready: "Mark served",
-};
+type Target = "served" | "cancelled";
 
 /** Minutes after which a ticket's timer turns amber, then red. */
 const SLOW_AT = 15;
@@ -168,7 +148,7 @@ export default function KitchenBoard({
   }, []);
 
   // Tab title shows how many orders are waiting.
-  const newCount = orders.filter((o) => o.status === "new").length;
+  const newCount = orders.length;
   useEffect(() => {
     document.title = newCount ? `(${newCount}) Kitchen — Kesari Chowk` : "Kitchen — Kesari Chowk";
   }, [newCount]);
@@ -211,13 +191,9 @@ export default function KitchenBoard({
     setBusy((s) => new Set(s).add(order.id));
     setNotice(null);
     loadSeq.current++; // ignore loads that started before this change
-    setOrders((list) =>
-      to === "served" || to === "cancelled"
-        ? list.filter((o) => o.id !== order.id)
-        : list.map((o) => (o.id === order.id ? { ...o, status: to } : o)),
-    );
+    setOrders((list) => list.filter((o) => o.id !== order.id));
 
-    const { data, error } = await supabase.from("orders").update({ status: to }).eq("id", order.id).select("id");
+    const { data, error } = await closeOrder(supabase, order, to);
 
     setBusy((s) => {
       const next = new Set(s);
@@ -311,34 +287,28 @@ export default function KitchenBoard({
         {announce}
       </p>
 
-      <main className="grid min-h-0 flex-1 snap-x snap-mandatory auto-cols-[minmax(18rem,88vw)] grid-flow-col gap-4 overflow-x-auto p-4 md:snap-none md:auto-cols-auto md:grid-flow-row md:grid-cols-3">
-        {COLUMNS.map((col) => {
-          const list = orders.filter((o) => o.status === col.status);
-          return (
-            <section key={col.status} aria-labelledby={`col-${col.status}`} className="flex min-h-0 snap-start flex-col rounded-2xl bg-teak-2">
-              <h2 id={`col-${col.status}`} className="flex items-center gap-3 px-4 pt-4 pb-3 text-xl font-bold">
-                <span aria-hidden className={`h-3 w-3 rounded-full ${col.band}`} />
-                {col.title}
-                <span className="ml-auto grid h-8 min-w-8 place-items-center rounded-full bg-teak px-2 text-base tabular-nums">{list.length}</span>
-              </h2>
-              <ol className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pb-4">
-                {list.length === 0 && <li className="px-2 pt-6 text-lime-dim">{col.empty}</li>}
-                {list.map((o) => (
-                  <Ticket
-                    key={o.id}
-                    order={o}
-                    band={col.band}
-                    now={now}
-                    fresh={fresh.has(o.id)}
-                    busy={busy.has(o.id)}
-                    onAdvance={() => move(o, NEXT_STATUS[o.status] as Target)}
-                    onCancel={o.status === "ready" ? undefined : () => move(o, "cancelled")}
-                  />
-                ))}
-              </ol>
-            </section>
-          );
-        })}
+      <main className="min-h-0 flex-1 overflow-y-auto p-4">
+        <h2 className="flex items-center gap-3 px-1 pb-4 text-xl font-bold">
+          Orders to serve
+          <span className="grid h-8 min-w-8 place-items-center rounded-full bg-teak-2 px-2 text-base tabular-nums">{orders.length}</span>
+        </h2>
+        {orders.length === 0 ? (
+          <p className="px-1 pt-6 text-lg text-lime-dim">Nothing waiting. New orders appear here with a sound.</p>
+        ) : (
+          <ol className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] items-start gap-4">
+            {orders.map((o) => (
+              <Ticket
+                key={o.id}
+                order={o}
+                now={now}
+                fresh={fresh.has(o.id)}
+                busy={busy.has(o.id)}
+                onServe={() => move(o, "served")}
+                onCancel={() => move(o, "cancelled")}
+              />
+            ))}
+          </ol>
+        )}
       </main>
 
       {!shiftOn && <StartShift onStart={startShift} waiting={newCount} isAdmin={isAdmin} />}
@@ -348,20 +318,18 @@ export default function KitchenBoard({
 
 function Ticket({
   order,
-  band,
   now,
   fresh,
   busy,
-  onAdvance,
+  onServe,
   onCancel,
 }: {
   order: KitchenOrder;
-  band: string;
   now: number;
   fresh: boolean;
   busy: boolean;
-  onAdvance: () => void;
-  onCancel?: () => void;
+  onServe: () => void;
+  onCancel: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const mins = minutesSince(order.createdAt, now);
@@ -371,7 +339,7 @@ function Ticket({
   return (
     <li className={fresh ? "kot-fresh" : undefined}>
       <article aria-label={`Order ${order.number}, table ${order.tableLabel}`} className="kot relative overflow-hidden rounded-b-xl bg-lime pt-4 text-teak">
-        <span aria-hidden className={`absolute inset-y-0 left-0 w-2 ${band}`} />
+        <span aria-hidden className="absolute inset-y-0 left-0 w-2 bg-kesar" />
         <div className="flex items-start gap-3 pr-4 pl-6">
           <div>
             <p className="text-sm font-semibold text-teak/70">Table</p>
@@ -428,20 +396,18 @@ function Ticket({
               <button
                 type="button"
                 disabled={busy}
-                onClick={onAdvance}
+                onClick={onServe}
                 className="h-16 w-full rounded-xl bg-teak text-xl font-bold text-lime transition-colors hover:bg-teak-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teak disabled:opacity-60"
               >
-                {busy ? "Saving…" : ACTION[order.status]}
+                {busy ? "Saving…" : "Mark served"}
               </button>
-              {onCancel && (
-                <button
-                  type="button"
-                  onClick={() => setConfirming(true)}
-                  className="mt-2 h-11 w-full rounded-xl text-base font-semibold text-teak/70 hover:text-laterite focus-visible:outline-2 focus-visible:outline-teak"
-                >
-                  Cancel order
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setConfirming(true)}
+                className="mt-2 h-11 w-full rounded-xl text-base font-semibold text-teak/70 hover:text-laterite focus-visible:outline-2 focus-visible:outline-teak"
+              >
+                Cancel order
+              </button>
             </>
           )}
         </div>

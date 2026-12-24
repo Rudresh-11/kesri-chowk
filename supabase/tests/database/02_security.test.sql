@@ -84,11 +84,11 @@ select is((select array_agg(id) from public.orders), array[(select order_id from
 select is((select count(*)::integer from public.order_items), 1, 'kitchen sees its own order items only');
 select is((select count(*)::integer from public.tables), 0, 'kitchen cannot read tables (or QR tokens)');
 select is((select count(*)::integer from public.menu_items), 0, 'kitchen cannot read the menu tables');
-select lives_ok($$ update public.orders set status = 'preparing' where id = (select order_id from o1) $$, 'kitchen can change status');
-select is((select status::text from public.orders where id = (select order_id from o1)), 'preparing', 'status change took effect');
+select lives_ok($$ update public.orders set status = 'served' where id = (select order_id from o1) $$, 'kitchen can change status');
+select is((select status::text from public.orders where id = (select order_id from o1)), 'served', 'status change took effect');
 select throws_ok($$ update public.orders set total_paise = 1 where id = (select order_id from o1) $$,
   '42501', null, 'kitchen cannot change order totals');
-update public.orders set status = 'preparing' where id = (select order_id from o2);
+update public.orders set status = 'served' where id = (select order_id from o2);
 select throws_ok($$ insert into public.menu_items (restaurant_id, category_id, name, price_paise)
   values ('5ec00000-0000-4000-8000-000000000001', '5ec00000-0000-4000-8000-0000000001c1', 'Kitchen dish', 100) $$,
   '42501', null, 'kitchen cannot add menu items');

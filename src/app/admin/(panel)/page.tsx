@@ -66,11 +66,10 @@ export default async function TodayPage() {
         </ActionForm>
       </section>
 
-      <section aria-label="Today's numbers" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <section aria-label="Today's numbers" className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <Stat label="Orders served" value={sales ? String(sales.orders) : "—"} />
         <Stat label="Collected, with GST" value={sales ? formatRupees(sales.totalPaise) : "—"} />
-        <Stat label="Waiting or cooking" value={open ? String(open.filter((o) => o.status !== "ready").length) : "—"} />
-        <Stat label="Ready to serve" value={open ? String(open.filter((o) => o.status === "ready").length) : "—"} />
+        <Stat label="Waiting to be served" value={open ? String(open.length) : "—"} />
       </section>
       {!sales && <p className="text-sm text-lime-dim">Sales figures aren&apos;t available right now.</p>}
       {booked && (

@@ -618,17 +618,18 @@ function CartSheet(props: {
 }
 
 const STATUS_COPY: Record<OrderStatus, { short: string; title: string; detail: string }> = {
-  new: { short: "Received", title: "Received", detail: "The kitchen has your order." },
-  preparing: { short: "Cooking", title: "Being cooked", detail: "Your food is on the stove." },
-  ready: { short: "Ready", title: "Ready", detail: "It's on its way to your table." },
+  new: { short: "Received", title: "Order received", detail: "The kitchen is making it. We'll bring it to your table." },
+  // Only orders from before one-step serving can be in these two.
+  preparing: { short: "Received", title: "Order received", detail: "The kitchen is making it. We'll bring it to your table." },
+  ready: { short: "Received", title: "Order received", detail: "The kitchen is making it. We'll bring it to your table." },
   served: { short: "Served", title: "Served", detail: "Enjoy your meal. Pay at the counter when you leave." },
   cancelled: { short: "Cancelled", title: "Cancelled", detail: "This order was cancelled. Ask a member of staff if you didn't expect this." },
 };
-const STEPS: OrderStatus[] = ["new", "preparing", "ready", "served"];
+const STEPS: OrderStatus[] = ["new", "served"];
 
 function StatusDot({ status }: { status?: OrderStatus }) {
   const color =
-    status === "cancelled" ? "bg-laterite" : status === "served" ? "bg-lime-dim" : status === "ready" ? "bg-[#4caf50]" : "bg-kesar";
+    status === "cancelled" ? "bg-laterite" : status === "served" ? "bg-lime-dim" : "bg-kesar";
   return <span aria-hidden className={`size-2 rounded-full ${color}`} />;
 }
 
@@ -651,7 +652,7 @@ function TrackOrder({
   useEffect(() => { headingRef.current?.focus(); window.scrollTo({ top: 0 }); }, []);
 
   const status = view?.status;
-  const stepIndex = status ? STEPS.indexOf(status) : 0;
+  const stepIndex = status === "served" ? 1 : 0;
 
   return (
     <main className="mx-auto max-w-xl px-5 pt-8">
@@ -672,7 +673,7 @@ function TrackOrder({
           <>
             <p className="display text-3xl">{STATUS_COPY[status!].title}</p>
             <p className="mt-1 text-lg text-lime-dim">{STATUS_COPY[status!].detail}</p>
-            <ol className="mt-6 grid grid-cols-4 gap-2" aria-label="Order progress">
+            <ol className="mt-6 grid grid-cols-2 gap-2" aria-label="Order progress">
               {STEPS.map((s, i) => (
                 <li key={s} className="text-center text-xs">
                   <span

@@ -40,8 +40,6 @@ create temp table s3 as select * from public.place_order('sales-token-3-aaaaaaaa
 create temp table s4 as select * from public.place_order('sales-token-4-aaaaaaaaaaaaaaaa',
   '[{"menu_item_id":"5a1e0000-0000-4000-8000-000000000102","quantity":1}]', null, gen_random_uuid());
 
-update public.orders set status = 'preparing' where id in (select order_id from s1 union all select order_id from s2);
-update public.orders set status = 'ready'     where id in (select order_id from s1 union all select order_id from s2);
 update public.orders set status = 'served'    where id in (select order_id from s1 union all select order_id from s2);
 update public.orders set status = 'cancelled' where id = (select order_id from s3);
 

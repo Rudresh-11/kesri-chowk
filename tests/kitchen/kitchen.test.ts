@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { fetchOpenOrders } from "@/lib/kitchen/orders";
+import { closeOrder, fetchOpenOrders } from "@/lib/kitchen/orders";
 import { must, serviceClient } from "../db/service-client";
 
 /**
@@ -85,16 +85,24 @@ describe("kitchen account", () => {
     expect(await fetchOpenOrders(kitchen, B.id)).toEqual([]);
   });
 
-  it("moves an order through the columns, and the database refuses skipping or going back", async () => {
+  it("serves an order in one step, and the database refuses the old steps and going back", async () => {
     const a = await placeOrder(A);
     const step = (status: string) => kitchen.from("orders").update({ status }).eq("id", a.order_id).select("status");
 
+    expect((await step("preparing")).error?.message).toBe("invalid_transition");
     expect((await step("ready")).error?.message).toBe("invalid_transition");
-    expect((await step("preparing")).data).toEqual([{ status: "preparing" }]);
-    expect((await step("new")).error?.message).toBe("invalid_transition");
-    expect((await step("ready")).data).toEqual([{ status: "ready" }]);
     expect((await step("served")).data).toEqual([{ status: "served" }]);
+    expect((await step("new")).error?.message).toBe("invalid_transition");
+    expect((await step("cancelled")).error?.message).toBe("invalid_transition");
     expect((await fetchOpenOrders(kitchen, A.id)).map((o) => o.id)).not.toContain(a.order_id);
+  });
+
+  it("closeOrder serves what the board shows (one order: the table allows 5 per 10 minutes)", async () => {
+    const a = await placeOrder(A);
+    expect((await closeOrder(kitchen, { id: a.order_id, status: "new" }, "served")).data).toHaveLength(1);
+    expect((await closeOrder(kitchen, { id: a.order_id, status: "new" }, "cancelled")).error?.message).toBe("invalid_transition");
+    const { data } = await kitchen.from("orders").select("status").eq("id", a.order_id).single();
+    expect(data?.status).toBe("served");
   });
 
   it("can change only the status, and only in its own restaurant", async () => {
